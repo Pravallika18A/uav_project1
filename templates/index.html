@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Drone Detection</title>
+
+    <style>
+        body {
+            background: #0f1b2d;
+            color: white;
+            font-family: Arial;
+            text-align: center;
+        }
+
+        h1 {
+            margin-top: 30px;
+        }
+
+        .box {
+            background: #1c2b45;
+            padding: 20px;
+            width: 420px;
+            margin: auto;
+            border-radius: 12px;
+        }
+
+        input {
+            margin-top: 10px;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #00bcd4;
+            border: none;
+            color: white;
+            cursor: pointer;
+            margin-top: 10px;
+            border-radius: 6px;
+        }
+
+        button:hover {
+            background: #0097a7;
+        }
+
+        img {
+            margin-top: 15px;
+            width: 320px;
+            border-radius: 10px;
+        }
+
+        .result {
+            margin-top: 15px;
+            background: #223;
+            padding: 12px;
+            border-radius: 10px;
+            text-align: left;
+        }
+
+        .result span {
+            display: block;
+            margin: 4px 0;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>🚁 AI Drone Detection System</h1>
+
+<div class="box">
+
+    <form id="uploadForm" enctype="multipart/form-data">
+        <input type="file" name="image" id="fileInput" required>
+        <br>
+        <button type="submit">Detect</button>
+    </form>
+
+    <img id="preview" />
+
+    <div class="result" id="result"></div>
+</div>
+
+<script>
+document.getElementById("uploadForm").onsubmit = async function(e) {
+    e.preventDefault();
+
+    let fileInput = document.getElementById("fileInput");
+
+    if (!fileInput.files.length) {
+        alert("Please select an image first!");
+        return;
+    }
+
+    let formData = new FormData();
+    formData.append("image", fileInput.files[0]);
+
+    try {
+        let res = await fetch("/analyze", {
+            method: "POST",
+            body: formData
+        });
+
+        let data = await res.json();
+
+        // 🔥 HANDLE ERROR FROM BACKEND
+        if (data.status === "error" || data.error) {
+            alert("Error: " + (data.message || data.error));
+            return;
+        }
+
+        // ✅ SHOW IMAGE WITH BOXES
+        document.getElementById("preview").src =
+            data.image_url + "?t=" + new Date().getTime();
+
+        // ✅ SHOW RESULTS
+        document.getElementById("result").innerHTML = `
+            <span>👤 Humans: ${data.humans}</span>
+            <span>🚗 Vehicles: ${data.vehicles}</span>
+            <span>🐾 Animals: ${data.animals}</span>
+            <span>🔥 Smoke: ${data.smoke_percentage}%</span>
+            <span>🔥 Fire: ${data.fire_detected ? "YES" : "NO"}</span>
+            <span>🎯 Confidence: ${data.confidence_score}</span>
+        `;
+
+    } catch (err) {
+        console.error("Frontend Error:", err);
+        alert("Server crashed or not returning JSON");
+    }
+};
+</script>
+
+</body>
+</html>
